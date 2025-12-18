@@ -3,6 +3,9 @@ package com.example.clientapi.business;
 import com.example.clientapi.entity.ClientEntity;
 import com.example.clientapi.mapper.ClientMapper;
 import com.example.clientapi.repository.ClientRepository;
+import com.example.clientapi.utils.JwtUtils;
+import dto.clientapi.SigninRequest;
+import dto.clientapi.SigninResponse;
 import dto.clientapi.SignupRequest;
 import dto.clientapi.SignupResponse;
 import jakarta.inject.Inject;
@@ -20,6 +23,9 @@ public class ClientBusiness {
   @Inject
   private ClientRepository clientRepository;
 
+  @Inject
+  private JwtUtils jwtUtils;
+
   public SignupResponse signup(SignupRequest signupRequest) {
     if (clientRepository.emailExists(signupRequest.getEmail())) {
       throw new WebApplicationException("Email already used", Response.Status.CONFLICT);
@@ -33,6 +39,26 @@ public class ClientBusiness {
     ClientEntity savedClient = clientRepository.addClient(clientEntity);
 
     return ClientMapper.toSignupResponse(savedClient);
+  }
+
+  public SigninResponse signin(SigninRequest signinRequest) {
+    ClientEntity client = clientRepository.getClientByEmail(signinRequest.getEmail());
+
+    if (client == null) {
+      throw new WebApplicationException("Invalid credentials", Response.Status.UNAUTHORIZED);
+    }
+
+    String hashedInputPassword = hashPassword(signinRequest.getPassword());
+
+    if (!hashedInputPassword.equals(client.getPassword())) {
+      throw new WebApplicationException("Invalid credentials", Response.Status.UNAUTHORIZED);
+    }
+
+    String token = jwtUtils.generateJwtToken(client.getEmail());
+
+    SigninResponse response = new SigninResponse();
+    response.setToken(token);
+    return response;
   }
 
   private String hashPassword(String password) {

@@ -10,6 +10,5 @@ public class JerseyConfig extends ResourceConfig {
 
   public JerseyConfig() {
     packages("com.example.clientapi.controller");
-    register(AuthenticationRequired.class);
   }
 }
